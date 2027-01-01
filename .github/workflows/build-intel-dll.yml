@@ -1,0 +1,157 @@
+name: Build Intel renderer DLL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-dll:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          ref: 711c605641ecc16dc3c1b856c3c960c1ea5d5c48
+          fetch-depth: 0
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: false
+          install: >-
+            git make
+            mingw-w64-clang-x86_64-toolchain
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-python
+
+      - name: Apply Intel copy-mode patch
+        shell: pwsh
+        env:
+          PATCH_B64: |
+            ZGlmZiAtLWdpdCBhL3NjcmlwdHMvaW9zLWVuZ2luZS9yZW5kZXJlci9vdmVybGF5L3JlaW1zLXZn
+            cHUvY3JhdGVzL3JlaW1zLXZncHUtdnVsa2FuL3NyYy9vcy93aW5kb3dzLnJzIGIvc2NyaXB0cy9p
+            b3MtZW5naW5lL3JlbmRlcmVyL292ZXJsYXkvcmVpbXMtdmdwdS9jcmF0ZXMvcmVpbXMtdmdwdS12
+            dWxrYW4vc3JjL29zL3dpbmRvd3MucnMKaW5kZXggZTYyY2RhYS4uNzg1NTkwZCAxMDA2NDQKLS0t
+            IGEvc2NyaXB0cy9pb3MtZW5naW5lL3JlbmRlcmVyL292ZXJsYXkvcmVpbXMtdmdwdS9jcmF0ZXMv
+            cmVpbXMtdmdwdS12dWxrYW4vc3JjL29zL3dpbmRvd3MucnMKKysrIGIvc2NyaXB0cy9pb3MtZW5n
+            aW5lL3JlbmRlcmVyL292ZXJsYXkvcmVpbXMtdmdwdS9jcmF0ZXMvcmVpbXMtdmdwdS12dWxrYW4v
+            c3JjL29zL3dpbmRvd3MucnMKQEAgLTIyLDE4ICsyMiwzMSBAQCB1c2UgbWV0YWwydnVsa2FuX3J1
+            bnRpbWUgYXMgcnQ7CiBwdWIgdXNlIGNsb2NrOjpXaW5kb3dzQ2xvY2s7CiBwdWIoY3JhdGUpIHVz
+            ZSBkaXNwbGF5Ojp1cGxvYWRfZGlzcGxheTsKIAotLy8vIEV4cGxpY2l0IHBlci1lbmdpbmUgY29t
+            cGF0aWJpbGl0eSBtb2RlLiBOZXZlciBjaGFuZ2UgdGhlIGltcG9ydCBwb2xpY3kKLS8vLyBoYWxm
+            d2F5IHRocm91Z2ggdGhlIGxpZmV0aW1lIG9mIGFuIGFsaWFzIG9yIGR1cmluZyBhIGJhY2tpbmcg
+            cmVwbGFjZW1lbnQuCitzdGF0aWMgSU5URUxfQURBUFRFUjogc3RkOjpzeW5jOjphdG9taWM6OkF0
+            b21pY0Jvb2wgPSBzdGQ6OnN5bmM6OmF0b21pYzo6QXRvbWljQm9vbDo6bmV3KGZhbHNlKTsKKwor
+            Ly8vIENhbGxlZCBmb3IgZWFjaCBhZG9wdGVkIGRldmljZSwgYmVmb3JlIGFueSBndWVzdCBtZW1v
+            cnkgaXMgd3JhcHBlZC4gU3RpY2t5LAorLy8vIHNvIGFuIGFsaWFzIG5ldmVyIGNoYW5nZXMgaXRz
+            IGltcG9ydCBwb2xpY3kuCitwdWIoY3JhdGUpIGZuIG5vdGVfYWRhcHRlcih2ZW5kb3JfaWQ6IHUz
+            MikgeworICAgIGlmIHZlbmRvcl9pZCA9PSAweDgwODYgeworICAgICAgICBJTlRFTF9BREFQVEVS
+            LnN0b3JlKHRydWUsIHN0ZDo6c3luYzo6YXRvbWljOjpPcmRlcmluZzo6UmVsZWFzZSk7CisgICAg
+            fQorfQorCisvLy8gV2hldGhlciBndWVzdCBtZW1vcnkgaXMgY29waWVkIHJhdGhlciB0aGFuIGlt
+            cG9ydGVkIGJ5IGl0cyBob3N0IHBvaW50ZXIuCisvLy8gYFNJTkFQSVNfVlVMS0FOX0NPUFlfR1VF
+            U1RfTUVNT1JZPTFgIGZvcmNlcyBjb3BpZXMsIGFueSBvdGhlciB2YWx1ZSBmb3JjZXMKKy8vLyBp
+            bXBvcnRzLCBhbmQgdW5zZXQgY29waWVzIG9uIEludGVsIGFkYXB0ZXJzIG9ubHkuIFRoZSBleHRl
+            bnNpb24gc3RheXMKKy8vLyBlbmFibGVkOiB0aGUgZ3Vlc3QtdmlzaWJsZSBjYXBhYmlsaXRpZXMg
+            ZGVwZW5kIG9uIGl0LgogcHViKGNyYXRlKSBmbiBjb3B5X2d1ZXN0X21lbW9yeSgpIC0+IGJvb2wg
+            ewotICAgIHN0YXRpYyBDT1BZOiBzdGQ6OnN5bmM6OkxhenlMb2NrPGJvb2w+ID0gc3RkOjpzeW5j
+            OjpMYXp5TG9jazo6bmV3KHx8IHsKLSAgICAgICAgbGV0IGNvcHkgPSBzdGQ6OmVudjo6dmFyX29z
+            KCJTSU5BUElTX1ZVTEtBTl9DT1BZX0dVRVNUX01FTU9SWSIpLmFzX2RlcmVmKCkKLSAgICAgICAg
+            ICAgID09IFNvbWUoc3RkOjpmZmk6Ok9zU3RyOjpuZXcoIjEiKSk7Ci0gICAgICAgIGlmIGNvcHkg
+            ewotICAgICAgICAgICAgZXByaW50bG4hKCJyZWltcy12Z3B1OiBXaW5kb3dzIFZ1bGthbiBndWVz
+            dCBtZW1vcnkgY29weSBtb2RlIGVuYWJsZWQiKTsKLSAgICAgICAgfQotICAgICAgICBjb3B5Cisg
+            ICAgc3RhdGljIFNFVFRJTkc6IHN0ZDo6c3luYzo6TGF6eUxvY2s8T3B0aW9uPGJvb2w+PiA9IHN0
+            ZDo6c3luYzo6TGF6eUxvY2s6Om5ldyh8fCB7CisgICAgICAgIHN0ZDo6ZW52Ojp2YXJfb3MoIlNJ
+            TkFQSVNfVlVMS0FOX0NPUFlfR1VFU1RfTUVNT1JZIikubWFwKHx2YWx1ZXwgdmFsdWUgPT0gIjEi
+            KQogICAgIH0pOwotICAgICpDT1BZCisgICAgbGV0IGNvcHkgPSBTRVRUSU5HCisgICAgICAgIC51
+            bndyYXBfb3JfZWxzZSh8fCBJTlRFTF9BREFQVEVSLmxvYWQoc3RkOjpzeW5jOjphdG9taWM6Ok9y
+            ZGVyaW5nOjpBY3F1aXJlKSk7CisgICAgaWYgY29weSB7CisgICAgICAgIHN0YXRpYyBPTkNFOiBz
+            dGQ6OnN5bmM6Ok9uY2UgPSBzdGQ6OnN5bmM6Ok9uY2U6Om5ldygpOworICAgICAgICBPTkNFLmNh
+            bGxfb25jZSh8fCBlcHJpbnRsbiEoInJlaW1zLXZncHU6IFdpbmRvd3MgVnVsa2FuIGd1ZXN0IG1l
+            bW9yeSBjb3B5IG1vZGUgZW5hYmxlZCIpKTsKKyAgICB9CisgICAgY29weQogfQogCiBwdWIgdXNl
+            IGxlYXNlOjp7R3Vlc3RNZW1vcnlMZWFzZSwgbGVhc2VfZ3Vlc3RfbWVtb3J5fTsKZGlmZiAtLWdp
+            dCBiL3NjcmlwdHMvaW9zLWVuZ2luZS9yZW5kZXJlci9wYXRjaGVzL3JlaW1zLXZncHUvMDAxNi1p
+            bnRlbC13aW5kb3dzLWNvcHktZ3Vlc3QtbWVtb3J5LnBhdGNoIGIvc2NyaXB0cy9pb3MtZW5naW5l
+            L3JlbmRlcmVyL3BhdGNoZXMvcmVpbXMtdmdwdS8wMDE2LWludGVsLXdpbmRvd3MtY29weS1ndWVz
+            dC1tZW1vcnkucGF0Y2gKbmV3IGZpbGUgbW9kZSAxMDA2NDQKaW5kZXggMDAwMDAwMC4uZWU3ZGQw
+            NAotLS0gL2Rldi9udWxsCisrKyBiL3NjcmlwdHMvaW9zLWVuZ2luZS9yZW5kZXJlci9wYXRjaGVz
+            L3JlaW1zLXZncHUvMDAxNi1pbnRlbC13aW5kb3dzLWNvcHktZ3Vlc3QtbWVtb3J5LnBhdGNoCkBA
+            IC0wLDAgKzEsNDUgQEAKK2RpZmYgLS1naXQgYS9jcmF0ZXMvcmVpbXMtdmdwdS12dWxrYW4vc3Jj
+            L2dwdS9kZXZpY2UucnMgYi9jcmF0ZXMvcmVpbXMtdmdwdS12dWxrYW4vc3JjL2dwdS9kZXZpY2Uu
+            cnMKK2luZGV4IDU5OWY3MGEuLjRmZjkwOWQgMTAwNjQ0CistLS0gYS9jcmF0ZXMvcmVpbXMtdmdw
+            dS12dWxrYW4vc3JjL2dwdS9kZXZpY2UucnMKKysrKyBiL2NyYXRlcy9yZWltcy12Z3B1LXZ1bGth
+            bi9zcmMvZ3B1L2RldmljZS5ycworQEAgLTMxNSw2ICszMTUsOSBAQCBwdWIoY3JhdGUpIGZuIGZp
+            cnN0X2Fkb3B0ZWQoKSAtPiBPcHRpb248cnQ6OkRldmljZT4geworIC8vLyBHUFUgaXMga2VwdCBh
+            d2FrZSB3aGlsZSB0aGUgZ3Vlc3QgZHJhd3MgKFtgY3JhdGU6OmF3YWtlYF0pLCBhbmQgdGhlIHJ1
+            bnRpbWUncyBjaGVjayBvZgorIC8vLyB0ZXh0dXJlcyBvdmVyIGhvc3QgcGFnZXMgc3RhcnRzIChb
+            YHN0YXJ0X2luX3BsYWNlX2NoZWNrc2BdKS4KKyBwdWIgZm4gYWRvcHQocmF3OiBydDo6RGV2aWNl
+            KSAtPiBWdWxrYW5EZXZpY2UgeworKyAgICAvLyBCZWZvcmUgYW55IGd1ZXN0IG1lbW9yeSBpcyB3
+            cmFwcGVkOiB0aGUgYWRhcHRlciBzZWxlY3RzIHRoZSBpbXBvcnQgcG9saWN5LgorKyAgICAjW2Nm
+            Zyh3aW5kb3dzKV0KKysgICAgY3JhdGU6Om9zOjpub3RlX2FkYXB0ZXIocmF3LnByb3BlcnRpZXMo
+            KS5kZXNjcmlwdGlvbi52ZW5kb3JfaWQpOworICAgICBzdGFydF93b3JrX2NvdW50c19sb2coKTsK
+            KyAgICAgbGV0IGlkID0gcmVnaXN0cnlfaWQoJnJhdyk7CisgICAgIGxldCBtdXQgZGV2aWNlcyA9
+            IERFVklDRVMubG9jaygpOworZGlmZiAtLWdpdCBhL2NyYXRlcy9yZWltcy12Z3B1LXZ1bGthbi9z
+            cmMvb3MucnMgYi9jcmF0ZXMvcmVpbXMtdmdwdS12dWxrYW4vc3JjL29zLnJzCitpbmRleCA5YzI0
+            OGFhLi42M2M3YjVmIDEwMDY0NAorLS0tIGEvY3JhdGVzL3JlaW1zLXZncHUtdnVsa2FuL3NyYy9v
+            cy5ycworKysrIGIvY3JhdGVzL3JlaW1zLXZncHUtdnVsa2FuL3NyYy9vcy5ycworQEAgLTI3LDcg
+            KzI3LDcgQEAgcHViKGNyYXRlKSBtb2QgZmlsZXM7CisgI1tjZmcod2luZG93cyldCisgdXNlIHdp
+            bmRvd3MgYXMgaG9zdF9vczsKKyAjW2NmZyh3aW5kb3dzKV0KKy1wdWIoY3JhdGUpIHVzZSB3aW5k
+            b3dzOjp7Y29weV9ndWVzdF9tZW1vcnksIHVwbG9hZF9kaXNwbGF5fTsKKytwdWIoY3JhdGUpIHVz
+            ZSB3aW5kb3dzOjp7Y29weV9ndWVzdF9tZW1vcnksIG5vdGVfYWRhcHRlciwgdXBsb2FkX2Rpc3Bs
+            YXl9OworICNbY2ZnKHdpbmRvd3MpXQorIHB1YiB0eXBlIEhvc3RGaWxlID0gc3RkOjpvczo6d2lu
+            ZG93czo6aW86Ok93bmVkSGFuZGxlOworIG1vZCBzdXJmYWNlOworZGlmZiAtLWdpdCBhL2NyYXRl
+            cy9yZWltcy12Z3B1LXZ1bGthbi9zcmMvcGxhdGZvcm0ucnMgYi9jcmF0ZXMvcmVpbXMtdmdwdS12
+            dWxrYW4vc3JjL3BsYXRmb3JtLnJzCitpbmRleCBlMzQyMzBlLi5kODBkNzZhIDEwMDY0NAorLS0t
+            IGEvY3JhdGVzL3JlaW1zLXZncHUtdnVsa2FuL3NyYy9wbGF0Zm9ybS5ycworKysrIGIvY3JhdGVz
+            L3JlaW1zLXZncHUtdnVsa2FuL3NyYy9wbGF0Zm9ybS5ycworQEAgLTM0Miw2ICszNDIsMTMgQEAg
+            cHViKGNyYXRlKSBmbiBkZXZpY2Vfb3B0aW9ucygpIC0+ICYnc3RhdGljIHJ0OjpEZXZpY2VPcHRp
+            b25zIHsKKyAgICAgICAgIGxldCBtdXQgb3B0aW9ucyA9IHJ0OjpEZXZpY2VPcHRpb25zOjpkZWZh
+            dWx0KCk7CisgICAgICAgICBjcmF0ZTo6b3M6OmFkZF93aW5kb3dfZXh0ZW5zaW9ucygmbXV0IG9w
+            dGlvbnMpOworICAgICAgICAgb3B0aW9ucy5ncHVfdGltZXNfZnJvbV9ob3N0ID0gdHJ1ZTsKKysg
+            ICAgICAgIC8vIE9wdC1pbiBBL0IgdGVzdCBmb3IgZGV2aWNlIGxvc3M6IHJlY29yZCBkcmF3cyB3
+            aXRob3V0CisrICAgICAgICAvLyBWS19FWFRfZGV2aWNlX2dlbmVyYXRlZF9jb21tYW5kcy4KKysg
+            ICAgICAgICNbY2ZnKHdpbmRvd3MpXQorKyAgICAgICAgaWYgc3RkOjplbnY6OnZhcl9vcygiU0lO
+            QVBJU19WVUxLQU5fTk9fREdDIikuaXNfc29tZV9hbmQofHZ8IHYgPT0gIjEiKSB7CisrICAgICAg
+            ICAgICAgb3B0aW9ucy53aXRoaG9sZF9nZW5lcmF0ZWRfY29tbWFuZHMgPSB0cnVlOworKyAgICAg
+            ICAgICAgIGVwcmludGxuISgicmVpbXMtdmdwdTogZGV2aWNlIGdlbmVyYXRlZCBjb21tYW5kcyBk
+            aXNhYmxlZCIpOworKyAgICAgICAgfQorICAgICAgICAgb3B0aW9ucy5wb2xpY3kgPSBleGFjdF9w
+            b2xpY3koc3RkOjplbnY6OnZhcigiUkVJTVNfVkdQVV9FWEFDVCIpLm9rKCkuYXNfZGVyZWYoKSk7
+            CisgICAgICAgICBpZiBjcmF0ZTo6YW5zd2VyOjpzdHJpY3RfcHJvY2VzcygpIHsKKyAgICAgICAg
+            ICAgICBvcHRpb25zLnBvbGljeS5waXBlbGluZV93YWl0cyA9IG1ldGFsMnZ1bGthbjo6ZGV2aWNl
+            OjpQaXBlbGluZVdhaXRQb2xpY3k6OkV4YWN0Owo=
+        run: |
+          $file = "$env:RUNNER_TEMP\intel.patch"
+          [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String(($env:PATCH_B64 -replace '\s', '')))
+          git apply --verbose $file
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Prepare renderer sources
+        shell: pwsh
+        run: |
+          python scripts/ios-engine/renderer/prepare.py --full-source "$env:RUNNER_TEMP/renderer"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup toolchain install nightly-2026-11-03 --profile minimal
+
+      - name: Build DLL
+        shell: pwsh
+        run: |
+          $env:Path = "${env:RUNNER_TEMP}/msys64/clang64/bin;$env:Path"
+          $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP/renderer-target"
+          Set-Location "$env:RUNNER_TEMP/renderer/reims-vgpu"
+          cargo +nightly-2026-11-03 build -p reims-vgpu-c --release --features vulkan --no-default-features --target x86_64-pc-windows-msvc --config 'profile.release.rustflags=["-Zthreads=2"]'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python "$env:GITHUB_WORKSPACE/scripts/ios-engine/renderer/package-windows.py" "$env:RUNNER_TEMP/renderer" "$env:RUNNER_TEMP/renderer-target" "$env:RUNNER_TEMP/package"
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reims-vgpu-intel
+          path: ${{ runner.temp }}/package/runtime/bin/reims_vgpu_c.dll
+          if-no-files-found: error
